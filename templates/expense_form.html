@@ -1,0 +1,26 @@
+<!-- templates/expense_form_with_image.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Expense with Image</title>
+</head>
+<body>
+    <h2>Add New Expense (with Receipt Image)</h2>
+    <form method="POST" enctype="multipart/form-data">
+        <label>Amount:</label><br>
+        <input type="number" name="amount" step="0.01" required><br><br>
+
+        <label>Description:</label><br>
+        <input type="text" name="description" required><br><br>
+
+        <label>Date:</label><br>
+        <input type="date" name="date" required><br><br>
+
+        <!-- 🆕 Image upload field -->
+        <label>Upload Receipt Image:</label><br>
+        <input type="file" name="receipt_image" accept="image/*"><br><br>
+
+        <input type="submit" value="Add Expense">
+    </form>
+</body>
+</html>

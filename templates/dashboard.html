@@ -1,0 +1,143 @@
+<!-- templates/dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+        h2 {
+            margin-bottom: 10px;
+        }
+        .chart-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 30px;
+        }
+        .chart-box {
+            flex: 1;
+            max-width: 48%;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+        }
+        th, td {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .logout {
+            float: right;
+            margin-top: -30px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Welcome, {{ username }}!</h2>
+    <div class="logout"><a href="/logout">Logout</a></div>
+    <a href="/add-expense">Add New Expense</a>
+
+    <div class="chart-container">
+        <div class="chart-box">
+            <canvas id="barChart"></canvas>
+        </div>
+        <div class="chart-box">
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+    <h3>All Expenses</h3>
+    <table>
+        <tr>
+            <th>Amount</th>
+            <th>Description</th>
+            <th>Date</th>
+            <th>Category</th>
+        </tr>
+        {% for expense in expenses %}
+        <tr>
+            <td>{{ expense.amount }}</td>
+            <td>{{ expense.description }}</td>
+            <td>{{ expense.date }}</td>
+            <td>{{ expense.category }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <script>
+        const rawExpenses = {{ expenses|tojson }};
+        const groupedByDate = {};
+        const categoryTotals = {};
+
+        rawExpenses.forEach(exp => {
+            const date = exp.date;
+            if (!groupedByDate[date]) groupedByDate[date] = { total: 0, segments: [] };
+            groupedByDate[date].total += exp.amount;
+            groupedByDate[date].segments.push({ amount: exp.amount, label: exp.description });
+
+            const cat = exp.category || "Other";
+            categoryTotals[cat] = (categoryTotals[cat] || 0) + exp.amount;
+        });
+
+        // Bar Chart
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        const barChartData = {
+            labels: Object.keys(groupedByDate),
+            datasets: []
+        };
+
+        const colorPalette = ['#4CAF50', '#FF9800', '#03A9F4', '#E91E63', '#9C27B0', '#FFC107', '#009688', '#FF5722'];
+
+        Object.entries(groupedByDate).forEach(([date, data], idx) => {
+            data.segments.forEach((seg, segIdx) => {
+                if (!barChartData.datasets[segIdx]) {
+                    barChartData.datasets[segIdx] = {
+                        label: `Part ${segIdx + 1}`,
+                        data: [],
+                        backgroundColor: colorPalette[segIdx % colorPalette.length]
+                    };
+                }
+                barChartData.datasets[segIdx].data[idx] = seg.amount;
+            });
+        });
+
+        new Chart(barCtx, {
+            type: 'bar',
+            data: barChartData,
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true }
+                }
+            }
+        });
+
+        // Pie Chart
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: Object.keys(categoryTotals),
+                datasets: [{
+                    data: Object.values(categoryTotals),
+                    backgroundColor: colorPalette
+                }]
+            },
+            options: {
+                responsive: true
+            }
+        });
+    </script>
+</body>
+</html>
